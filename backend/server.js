@@ -3,6 +3,9 @@ const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
 
+// Fail early with a helpful message instead of signing tokens with an unsafe default.
+require('./config');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -32,4 +35,3 @@ app.get('/api/health', (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
-

@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { db } = require('../database/db');
+const { jwtSecret } = require('../config');
 
 const router = express.Router();
 
@@ -41,7 +42,7 @@ router.post('/signup', async (req, res) => {
     const userId = result.lastInsertRowid;
 
     // Generate token
-    const token = jwt.sign({ userId, username }, process.env.JWT_SECRET || 'default-secret-key', { expiresIn: '7d' });
+    const token = jwt.sign({ userId, username }, jwtSecret, { expiresIn: '7d' });
 
     res.status(201).json({
       message: 'User created successfully',
@@ -76,7 +77,7 @@ router.post('/login', async (req, res) => {
     }
 
     // Generate token
-    const token = jwt.sign({ userId: user.id, username: user.username }, process.env.JWT_SECRET || 'default-secret-key', { expiresIn: '7d' });
+    const token = jwt.sign({ userId: user.id, username: user.username }, jwtSecret, { expiresIn: '7d' });
 
     res.json({
       message: 'Login successful',

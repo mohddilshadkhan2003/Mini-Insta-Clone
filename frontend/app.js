@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:5000';
+const API_BASE = (document.querySelector('meta[name="api-base-url"]')?.content || 'http://localhost:5000').replace(/\/+$/, '');
 const root = document.getElementById('app');
 const state = {
   token: localStorage.getItem('token') || '',
@@ -118,16 +118,16 @@ function renderPost(post) {
 
 function renderSidebar() {
   const suggestions = state.suggestions.length
-    ? state.suggestions.map((user) => `<li><div class="avatar small-avatar">${escapeHtml((user.username || '?').charAt(0).toUpperCase())}</div><div class="suggestion-name"><strong>${escapeHtml(user.username)}</strong><small>${Number(user.followerCount) || 0} followers</small></div><button class="text-button" data-action="follow" data-id="${Number(user.id)}">Follow</button></li>`).join('')
+    ? state.suggestions.map((user) => `<li><div class="avatar small-avatar">${escapeHtml((user.username || '?').charAt(0).toUpperCase())}</div><div class="suggestion-name"><strong>${escapeHtml(user.username)}</strong></div><button class="text-button" data-action="follow" data-id="${Number(user.id)}">Follow</button></li>`).join('')
     : '<li class="muted">No suggestions yet.</li>';
-  return `<aside class="sidebar"><div class="account-card"><div class="avatar">${escapeHtml((state.user?.username || '?').charAt(0).toUpperCase())}</div><div><strong>${escapeHtml(state.user?.username || '')}</strong><small class="muted">Your account</small></div></div><section class="suggestions"><h2>Suggestions for you</h2><ul>${suggestions}</ul></section></aside>`;
+  return `<aside class="sidebar"><div class="account-card"><div class="avatar">${escapeHtml((state.user?.username || '?').charAt(0).toUpperCase())}</div><div><strong>${escapeHtml(state.user?.username || 'Your account')}</strong><p class="muted small">Welcome back</p></div></div><section class="suggestions"><h2>Suggestions for you</h2><ul>${suggestions}</ul></section></aside>`;
 }
 
 function renderSearch() {
   if (!state.query.trim()) return '';
   const users = state.results.users || [];
   const posts = state.results.posts || [];
-  return `<section class="search-results"><h2>Search results</h2><h3>People</h3>${users.length ? users.map((user) => `<div class="result-row"><strong>${escapeHtml(user.username)}</strong><button class="text-button" data-action="follow" data-id="${Number(user.id)}">Follow</button></div>`).join('') : '<p class="muted">No people found.</p>'}<h3>Posts</h3>${posts.length ? posts.map((post) => `<div class="result-row"><span><strong>${escapeHtml(post.username)}</strong> ${escapeHtml(post.caption || '')}</span></div>`).join('') : '<p class="muted">No posts found.</p>'}</section>`;
+  return `<section class="search-results"><h2>Search results</h2><h3>People</h3>${users.length ? users.map((user) => `<div class="result-row"><strong>${escapeHtml(user.username)}</strong><button class="text-button" data-action="follow" data-id="${Number(user.id)}">Follow</button></div>`).join('') : '<p class="muted">No people found.</p>'}<h3>Posts</h3>${posts.length ? posts.map(renderPost).join('') : '<p class="muted">No posts found.</p>'}</section>`;
 }
 
 function renderApp() {
@@ -140,9 +140,9 @@ function renderApp() {
     <main class="layout">
       <section class="feed-column">
         ${state.message ? `<p class="notice ${state.messageType}" role="status">${escapeHtml(state.message)}</p>` : ''}
-        <section class="composer"><h1>Share a moment</h1><form id="post-form"><label class="file-label">Choose an image<input name="image" type="file" accept="image/*" required></label><label class="visually-hidden" for="caption-input">Caption</label><textarea id="caption-input" name="caption" maxlength="2200" placeholder="Write a caption..."></textarea><button class="button primary" type="submit">Share post</button></form></section>
+        <section class="composer"><h1>Share a moment</h1><form id="post-form"><label class="file-label">Choose an image<input name="image" type="file" accept="image/*" required></label><label>Caption<textarea name="caption" maxlength="500" placeholder="Write a caption…"></textarea></label><button class="button primary" type="submit">Share post</button></form></section>
         ${renderSearch()}
-        <div id="feed">${state.loading ? '<p class="empty-state">Loading your feed…</p>' : state.posts.length ? state.posts.map(renderPost).join('') : '<section class="empty-state"><h2>Your feed is quiet</h2><p>Follow someone to see their posts here, or create a post of your own.</p></section>'}</div>
+        <div id="feed">${state.loading ? '<p class="empty-state">Loading your feed…</p>' : state.posts.length ? state.posts.map(renderPost).join('') : '<section class="empty-state"><h2>Your feed is quiet</h2><p>Follow people or share a photo to get started.</p></section>'}</div>
       </section>
       ${renderSidebar()}
     </main>`;
