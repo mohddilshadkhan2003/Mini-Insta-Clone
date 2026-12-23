@@ -24,6 +24,7 @@ Mini Insta Clone is a small Instagram-inspired app built to be approachable for 
 - Create an account and log in with JWT authentication
 - Share photo posts with captions
 - Browse a feed from followed accounts
+- Load feed posts in pages for faster initial browsing
 - Like and unlike posts
 - Follow suggested users
 - Search for users and posts

@@ -10,6 +10,9 @@ const state = {
   message: '',
   messageType: 'error',
   loading: false,
+  loadingMore: false,
+  feedRequestId: 0,
+  pagination: { page: 1, hasMore: false },
   page: 'feed'
 };
 
@@ -143,6 +146,7 @@ function renderApp() {
         <section class="composer"><h1>Share a moment</h1><form id="post-form"><label class="file-label">Choose an image<input name="image" type="file" accept="image/*" required></label><label>Caption<textarea name="caption" maxlength="500" placeholder="Write a caption…"></textarea></label><button class="button primary" type="submit">Share post</button></form></section>
         ${renderSearch()}
         <div id="feed">${state.loading ? '<p class="empty-state">Loading your feed…</p>' : state.posts.length ? state.posts.map(renderPost).join('') : '<section class="empty-state"><h2>Your feed is quiet</h2><p>Follow people or share a photo to get started.</p></section>'}</div>
+        ${state.pagination.hasMore && !state.loading ? `<button class="load-more-button" data-action="load-more" ${state.loadingMore ? 'disabled' : ''}>${state.loadingMore ? 'Loading…' : 'Load more posts'}</button>` : ''}
       </section>
       ${renderSidebar()}
     </main>`;
@@ -155,17 +159,22 @@ function render() {
 
 async function loadDashboard() {
   if (!state.token) return;
+  const requestId = ++state.feedRequestId;
   state.loading = true;
+  state.loadingMore = false;
   render();
   try {
     const [feed, suggestionData] = await Promise.all([
       api('/api/feed?page=1'),
       api('/api/explore/suggestions')
     ]);
+    if (requestId !== state.feedRequestId) return;
     state.posts = feed.posts || [];
+    state.pagination = feed.pagination || { page: 1, hasMore: false };
     state.suggestions = suggestionData.suggestions || [];
     state.message = '';
   } catch (error) {
+    if (requestId !== state.feedRequestId) return;
     state.message = error.message;
     state.messageType = 'error';
     if (/token|authorized|authentication/i.test(error.message)) {
@@ -174,8 +183,34 @@ async function loadDashboard() {
       state.user = null;
     }
   } finally {
-    state.loading = false;
-    render();
+    if (requestId === state.feedRequestId) {
+      state.loading = false;
+      render();
+    }
+  }
+}
+
+async function loadMorePosts() {
+  if (!state.pagination.hasMore || state.loadingMore || state.loading) return;
+  const requestId = state.feedRequestId;
+  const page = state.pagination.page + 1;
+  state.loadingMore = true;
+  render();
+  try {
+    const feed = await api(`/api/feed?page=${page}`);
+    if (requestId !== state.feedRequestId) return;
+    state.posts = state.posts.concat(feed.posts || []);
+    state.pagination = feed.pagination || { page, hasMore: false };
+    state.message = '';
+  } catch (error) {
+    if (requestId !== state.feedRequestId) return;
+    state.message = error.message;
+    state.messageType = 'error';
+  } finally {
+    if (requestId === state.feedRequestId) {
+      state.loadingMore = false;
+      render();
+    }
   }
 }
 
@@ -275,6 +310,8 @@ root.addEventListener('click', (event) => {
     toggleLike(Number(button.dataset.id));
   } else if (action === 'follow') {
     followUser(Number(button.dataset.id));
+  } else if (action === 'load-more') {
+    loadMorePosts();
   } else if (action === 'home') {
     event.preventDefault();
     state.query = '';
